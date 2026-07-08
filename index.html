@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listening to the Grid — Generative Rain Instrument</title>
+    <!-- Google Fonts: Archivo for bold title, Courier Prime for editorial serif/monospace, Space Mono for details -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base Reset & Editorial Aesthetics */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #eae7e1;
+            color: #000000;
+            font-family: 'Courier Prime', monospace;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 24px;
+            overflow-x: hidden;
+        }
+
+        /* 3-Column Editorial Grid Layout */
+        .editorial-grid {
+            display: grid;
+            grid-template-columns: 140px 1fr 260px;
+            width: 100%;
+            max-width: 1280px;
+            gap: 48px;
+            position: relative;
+        }
+
+        /* Left Column: Navigation & Coordinates */
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: calc(100vh - 80px);
+            position: sticky;
+            top: 40px;
+        }
+
+        .back-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .back-btn:hover {
+            transform: scale(1.05);
+            background-color: #f5f4f0;
+        }
+
+        .back-btn svg {
+            color: #000000;
+        }
+
+        .left-col-bottom {
+            font-size: 0.65rem;
+            line-height: 1.6;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #000000;
+        }
+
+        /* Center Column: Main Presentation & Interactive Canvas */
+        .center-col {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+        }
+
+        /* Serif Header Block */
+        .serif-header-block {
+            font-family: 'Courier Prime', monospace;
+            font-size: 1.15rem;
+            line-height: 1.4;
+            color: #000000;
+            text-align: center;
+            margin-top: 10px;
+            letter-spacing: -0.01em;
+        }
+
+        /* Canvas Frame */
+        .canvas-container {
+            width: 100%;
+            max-width: 680px;
+            aspect-ratio: 12 / 8;
+            background: #eae7e1;
+            border: 1px solid #000000;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Large Bold Title Section */
+        .editorial-title-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 680px;
+            border-top: 1px solid #000000;
+            padding-top: 16px;
+        }
+
+        .editorial-title {
+            font-family: 'Archivo', sans-serif;
+            font-weight: 900;
+            font-size: clamp(2rem, 4vw, 3.25rem);
+            line-height: 0.9;
+            text-transform: uppercase;
+            letter-spacing: -0.03em;
+            color: #000000;
+        }
+
+        .editorial-logos {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: #000000;
+        }
+
+        .editorial-logo {
+            width: 32px;
+            height: 32px;
+        }
+
+        /* Lower Serif Mission Block */
+        .serif-mission-block {
+            font-family: 'Courier Prime', monospace;
+            font-size: 1.25rem;
+            line-height: 1.5;
+            color: #000000;
+            text-align: center;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            letter-spacing: -0.02em;
+        }
+
+        /* Minimalist Controls Panel */
+        .control-panel {
+            width: 100%;
+            max-width: 680px;
+            border: 1px solid #000000;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        /* Play / Pause Toggle Button */
+        .btn-storm {
+            background: transparent;
+            color: #000000;
+            border: 1px solid #000000;
+            border-radius: 0;
+            font-family: 'Courier Prime', monospace;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-storm:hover {
+            background: #000000;
+            color: #eae7e1;
+        }
+
+        .btn-storm.active {
+            background: #000000;
+            color: #eae7e1;
+        }
+
+        .btn-storm.active:hover {
+            background: transparent;
+            color: #000000;
+        }
+
+        /* Sliders */
+        .slider-group {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+        }
+
+        .slider-val {
+            font-weight: 700;
+        }
+
+        /* Custom physical line slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 1px;
+            background: #000000;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 8px;
+            height: 16px;
+            background: #000000;
+            border-radius: 0;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scaleY(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 8px;
+            height: 16px;
+            background: #000000;
+            border-radius: 0;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scaleY(1.2);
+        }
+
+        /* Master Volume Controls */
+        .vol-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 140px;
+        }
+
+        .vol-icon {
+            font-size: 0.8rem;
+            color: #000000;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Meteorological badge in control panel */
+        .tier-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            padding-top: 12px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .tier-badge {
+            font-weight: 700;
+            border-bottom: 1px solid #000000;
+            padding-bottom: 1px;
+        }
+
+        /* Instructions block */
+        .instructions {
+            font-size: 0.7rem;
+            line-height: 1.6;
+            color: #444444;
+            text-align: center;
+            max-width: 600px;
+            margin-top: 8px;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            padding-top: 16px;
+        }
+
+        /* Right Column: Metadata Panels */
+        .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.7rem;
+            line-height: 1.8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-left: 1px solid rgba(0, 0, 0, 0.1);
+            padding-left: 24px;
+            height: calc(100vh - 80px);
+            position: sticky;
+            top: 40px;
+            justify-content: space-between;
+        }
+
+        .meta-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .meta-title {
+            font-weight: 700;
+            color: #000000;
+            border-bottom: 1px solid #000000;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+        }
+
+        .meta-item {
+            color: #555555;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .meta-value {
+            color: #000000;
+            font-weight: 700;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            .editorial-grid {
+                grid-template-columns: 1fr 260px;
+            }
+            .left-col {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 24px 16px;
+            }
+            .editorial-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+            .right-col {
+                border-left: none;
+                padding-left: 0;
+                height: auto;
+                position: static;
+                gap: 24px;
+            }
+            .left-col {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="editorial-grid">
+        
+        <!-- Left Column: Navigation & Stats -->
+        <div class="left-col">
+
+            
+            <div class="left-col-bottom">
+                PROJECT:<br>
+                GRID INSTRUMENT<br><br>
+                12-COL MATRIX<br>
+                8-ROW SCALE<br>
+                EST. 2026<br>
+                APPROVED
+            </div>
+        </div>
+
+        <!-- Center Column: Core Canvas & Controls -->
+        <div class="center-col">
+            
+            <!-- Upper Serif Header Block -->
+            <div class="serif-header-block">
+                Listening to the Grid
+            </div>
+
+            <!-- Visual Matrix Display -->
+            <div class="canvas-container">
+                <canvas id="matrixCanvas"></canvas>
+            </div>
+
+
+
+            <!-- Dashboard controls -->
+            <div class="control-panel">
+                <div class="control-row">
+                    <!-- Audio Control Toggle -->
+                    <button class="btn-storm" id="stormToggleBtn" aria-label="Toggle weather simulation">
+                        <svg id="playIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <span id="stormToggleText">Begin the Storm</span>
+                    </button>
+
+                    <!-- Rainfall intensity (mm/hr) -->
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Rainfall Intensity</span>
+                            <span><span id="intensityVal" class="slider-val">0.00</span> mm/hr</span>
+                        </div>
+                        <div class="slider-wrapper">
+                            <input type="range" id="intensitySlider" min="0" max="60" step="0.1" value="0" aria-label="Rain intensity in millimeters per hour">
+                        </div>
+                    </div>
+
+                    <!-- Volume Controller -->
+                    <div class="vol-container">
+                        <span class="vol-icon" id="muteBtn" title="Toggle Mute">
+                            <svg id="volIconSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            </svg>
+                        </span>
+                        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.7" aria-label="Master volume">
+                    </div>
+                </div>
+
+                <!-- Meteorological Category Readout -->
+                <div class="tier-panel">
+                    <span>Classification:</span>
+                    <span class="tier-badge" id="tierBadge">Silent</span>
+                </div>
+            </div>
+
+            <!-- Keyboard instructions -->
+            <div class="instructions">
+                Let the weather compose. Type on your keyboard to trigger raindrops in real time (keys map left-to-right to the grid columns).
+                The faster you type, the heavier the storm becomes.
+                Higher rows play higher pentatonic pitches; columns map left-to-right to different instrument voices.
+            </div>
+
+        </div>
+
+        <!-- Right Column: Live Stats & Metadata -->
+        <div class="right-col">
+            <!-- Section 1: Voice Assignments -->
+            <div class="meta-section">
+                <div class="meta-title">Instrument Voices</div>
+                <div class="meta-item"><span>01-03 Soft Sine Pad</span><span class="meta-value">Zone A</span></div>
+                <div class="meta-item"><span>04-06 Woodblock Pluck</span><span class="meta-value">Zone B</span></div>
+                <div class="meta-item"><span>07-09 Saw Filter sweep</span><span class="meta-value">Zone C</span></div>
+                <div class="meta-item"><span>10-12 Metallic Square Bell</span><span class="meta-value">Zone D</span></div>
+            </div>
+
+            <!-- Section 2: Real-time Stats -->
+            <div class="meta-section">
+                <div class="meta-title">Simulation Stats</div>
+                <div class="meta-item"><span>Intensity</span><span class="meta-value" id="metaIntensity">0.00 mm/h</span></div>
+                <div class="meta-item"><span>Active Drops</span><span class="meta-value" id="metaActiveDrops">0</span></div>
+                <div class="meta-item"><span>Status</span><span class="meta-value" id="metaStatus">Inactive</span></div>
+                <div class="meta-item"><span>Master Vol</span><span class="meta-value" id="metaVolume">70%</span></div>
+                <div class="meta-item"><span>Classification</span><span class="meta-value" id="metaClassification">Silent</span></div>
+            </div>
+
+            <!-- Section 3: Lab Credentials -->
+            <div class="meta-section">
+                <div class="meta-title">Grid Research Lab</div>
+                <div class="meta-item"><span>Lab Unit</span><span class="meta-value">GRL-08</span></div>
+                <div class="meta-item"><span>Est. Date</span><span class="meta-value">JULY 2026</span></div>
+                <div class="meta-item"><span>Build Status</span><span class="meta-value">Approved</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LISTENING TO THE GRID ENGINE ---
+
+        // Grid parameters
+        const COLS = 12;
+        const ROWS = 8;
+
+        // UI Selectors
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        const stormToggleBtn = document.getElementById('stormToggleBtn');
+        const stormToggleText = document.getElementById('stormToggleText');
+        const playIcon = document.getElementById('playIcon');
+        const intensitySlider = document.getElementById('intensitySlider');
+        const intensityValDisplay = document.getElementById('intensityVal');
+        const tierBadge = document.getElementById('tierBadge');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const muteBtn = document.getElementById('muteBtn');
+
+        // Sidebar Selectors for Dynamic Updates
+        const metaIntensity = document.getElementById('metaIntensity');
+        const metaActiveDrops = document.getElementById('metaActiveDrops');
+        const metaStatus = document.getElementById('metaStatus');
+        const metaVolume = document.getElementById('metaVolume');
+        const metaClassification = document.getElementById('metaClassification');
+
+        // State variables
+        let isStorming = false;
+        let lastTime = 0;
+        let nextSpawnTime = 0;
+        let raindrops = [];
+        let ripples = [];
+        
+        // Grid cell flash states
+        const cellGrid = [];
+        for (let c = 0; c < COLS; c++) {
+            cellGrid[c] = [];
+            for (let r = 0; r < ROWS; r++) {
+                cellGrid[c][r] = {
+                    flash: 0,
+                    glowAlpha: 0
+                };
+            }
+        }
+
+        // --- AUDIO ENGINE VARIABLES ---
+        let audioCtx = null;
+        let masterGain = null;
+        let masterCompressor = null;
+        let delayNode = null;
+        let isMuted = false;
+        let preMuteVolume = 0.7;
+
+        // Pentatonic Scale (C Major Pentatonic)
+        const rowFrequencies = [
+            523.25, // C5 (Top Row)
+            440.00, // A4
+            392.00, // G4
+            329.63, // E4
+            293.66, // D4
+            261.63, // C4
+            220.00, // A3
+            196.00  // G3 (Bottom Row)
+        ];
+
+        // Cached layout values in CSS pixels
+        let canvasWidth = 0;
+        let canvasHeight = 0;
+        let cellWidth = 0;
+        let cellHeight = 0;
+
+        // Canvas scaling to match device pixels
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvasWidth = rect.width;
+            canvasHeight = rect.height;
+            cellWidth = canvasWidth / COLS;
+            cellHeight = canvasHeight / ROWS;
+
+            // Store dimensions to handle resolution matching
+            canvas.width = canvasWidth * window.devicePixelRatio;
+            canvas.height = canvasHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+            // Re-render empty grid if simulation is stopped to keep background aesthetic
+            if (!isStorming) {
+                drawEmptyGrid();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Draw initial static beige grid
+        function drawEmptyGrid() {
+            ctx.fillStyle = '#eae7e1';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * cellWidth, 0);
+                ctx.lineTo(c * cellWidth, canvasHeight);
+                ctx.stroke();
+            }
+            for (let r = 0; r <= ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * cellHeight);
+                ctx.lineTo(canvasWidth, r * cellHeight);
+                ctx.stroke();
+            }
+        }
+
+        // Initialize Audio Context
+        function initAudio() {
+            if (audioCtx) return;
+
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+
+            // 1. Create Nodes
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
+
+            masterCompressor = audioCtx.createDynamicsCompressor();
+            masterCompressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+            masterCompressor.knee.setValueAtTime(8, audioCtx.currentTime);
+            masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+            masterCompressor.attack.setValueAtTime(0.008, audioCtx.currentTime);
+            masterCompressor.release.setValueAtTime(0.12, audioCtx.currentTime);
+
+            // 2. Feedback Delay Node (Echo)
+            delayNode = audioCtx.createDelay(1.5);
+            delayNode.delayTime.setValueAtTime(0.38, audioCtx.currentTime);
+
+            const delayFeedback = audioCtx.createGain();
+            delayFeedback.gain.setValueAtTime(0.30, audioCtx.currentTime);
+
+            const delayFilter = audioCtx.createBiquadFilter();
+            delayFilter.type = 'lowpass';
+            delayFilter.frequency.setValueAtTime(900, audioCtx.currentTime);
+
+            // Hook up delay feedback loop
+            delayNode.connect(delayFilter);
+            delayFilter.connect(delayFeedback);
+            delayFeedback.connect(delayNode);
+
+            // Connect Dry & Wet routes to master gain
+            delayFeedback.connect(masterGain); 
+
+            // Connect Master Gain through DynamicsCompressor to Speaker Output
+            masterGain.connect(masterCompressor);
+            masterCompressor.connect(audioCtx.destination);
+        }
+
+        // Play generative synthesizer voice for a landing raindrop
+        function playNote(col, row) {
+            if (!audioCtx || audioCtx.state === 'suspended') return;
+
+            const freq = rowFrequencies[row];
+            const now = audioCtx.currentTime;
+
+            // Compute panning from -0.85 (left columns) to 0.85 (right columns)
+            const panVal = -0.85 + (col / (COLS - 1)) * 1.7;
+            const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+            if (panner) {
+                panner.pan.setValueAtTime(panVal, now);
+            }
+
+            // Create individual gain node for voice envelope
+            const voiceGain = audioCtx.createGain();
+            voiceGain.gain.setValueAtTime(0, now);
+
+            // Voice Selector based on Column groups
+            // Zone A: Cols 0-2 | Zone B: Cols 3-5 | Zone C: Cols 6-8 | Zone D: Cols 9-11
+            const zone = Math.floor(col / 3);
+
+            let primaryOsc = audioCtx.createOscillator();
+            let secondaryOsc = null;
+            let voiceFilter = null;
+            let noteDuration = 1.0;
+
+            if (zone === 0) {
+                // VOICE 1: Soft Sine Pad (Cols 0-2)
+                primaryOsc.type = 'sine';
+                primaryOsc.frequency.setValueAtTime(freq, now);
+
+                // Slow attack, warm sustain, long decay
+                voiceGain.gain.linearRampToValueAtTime(0.25, now + 0.12);
+                voiceGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+                noteDuration = 1.3;
+
+            } else if (zone === 1) {
+                // VOICE 2: Plucky Triangle with Woodblock-like overtone (Cols 3-5)
+                primaryOsc.type = 'triangle';
+                primaryOsc.frequency.setValueAtTime(freq, now);
+
+                // Overtone frequency (+1 octave + fifth = 3x freq) to give a hollow bell/wooden pluck sound
+                secondaryOsc = audioCtx.createOscillator();
+                secondaryOsc.type = 'triangle';
+                secondaryOsc.frequency.setValueAtTime(freq * 3.0, now);
+
+                const secondaryGain = audioCtx.createGain();
+                secondaryGain.gain.setValueAtTime(0.04, now);
+                secondaryGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+                secondaryOsc.connect(secondaryGain);
+                secondaryGain.connect(voiceGain);
+
+                // Primary Pluck envelope: very fast attack, immediate decay
+                voiceGain.gain.setValueAtTime(0, now);
+                voiceGain.gain.linearRampToValueAtTime(0.35, now + 0.004);
+                voiceGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                noteDuration = 0.4;
+
+            } else if (zone === 2) {
+                // VOICE 3: Filtered Sawtooth Pad/Pluck (Cols 6-8)
+                primaryOsc.type = 'sawtooth';
+                primaryOsc.frequency.setValueAtTime(freq, now);
+
+                // Low-pass sweeping filter
+                voiceFilter = audioCtx.createBiquadFilter();
+                voiceFilter.type = 'lowpass';
+                voiceFilter.Q.setValueAtTime(4, now);
+                voiceFilter.frequency.setValueAtTime(1400, now);
+                voiceFilter.frequency.exponentialRampToValueAtTime(180, now + 0.25);
+
+                // Envelope: Medium attack, rhythmic release
+                voiceGain.gain.linearRampToValueAtTime(0.14, now + 0.025);
+                voiceGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                noteDuration = 0.7;
+
+            } else {
+                // VOICE 4: Short Square-wave Metallic Bell (Cols 9-11)
+                primaryOsc.type = 'square';
+                primaryOsc.frequency.setValueAtTime(freq, now);
+
+                // Ring Modulator / Inharmonic bell overtone (+2.16x freq)
+                secondaryOsc = audioCtx.createOscillator();
+                secondaryOsc.type = 'sine';
+                secondaryOsc.frequency.setValueAtTime(freq * 2.16, now);
+
+                const secondaryGain = audioCtx.createGain();
+                secondaryGain.gain.setValueAtTime(0.08, now);
+                secondaryGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+                secondaryOsc.connect(secondaryGain);
+                secondaryGain.connect(voiceGain);
+
+                // Bandpass filter to make the square bell crystal clean and high-pitched
+                voiceFilter = audioCtx.createBiquadFilter();
+                voiceFilter.type = 'bandpass';
+                voiceFilter.frequency.setValueAtTime(freq * 1.5, now);
+                voiceFilter.Q.setValueAtTime(1.5, now);
+
+                // Envelope: Instant bell strike
+                voiceGain.gain.linearRampToValueAtTime(0.12, now + 0.002);
+                voiceGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                noteDuration = 0.35;
+            }
+
+            // Audio Routing Nodes
+            let chainSource = primaryOsc;
+
+            if (voiceFilter) {
+                primaryOsc.connect(voiceFilter);
+                chainSource = voiceFilter;
+            }
+
+            // Route to voiceGain envelope
+            chainSource.connect(voiceGain);
+
+            // Connect to Spatial Panner if supported, else go direct
+            if (panner) {
+                voiceGain.connect(panner);
+                panner.connect(masterGain);
+                panner.connect(delayNode);
+            } else {
+                voiceGain.connect(masterGain);
+                voiceGain.connect(delayNode);
+            }
+
+            // Start generators
+            primaryOsc.start(now);
+            if (secondaryOsc) secondaryOsc.start(now);
+
+            // Clean up node memory after play finishes
+            primaryOsc.stop(now + noteDuration);
+            if (secondaryOsc) secondaryOsc.stop(now + noteDuration);
+
+            setTimeout(() => {
+                primaryOsc.disconnect();
+                if (secondaryOsc) secondaryOsc.disconnect();
+                voiceGain.disconnect();
+                if (voiceFilter) voiceFilter.disconnect();
+                if (panner) panner.disconnect();
+            }, noteDuration * 1000 + 100);
+        }
+
+        // --- METEOROLOGICAL READOUTS ---
+        function updateMeteorologicalTier(mm) {
+            intensityValDisplay.textContent = mm.toFixed(2);
+            let tierText = '';
+
+            if (mm === 0) {
+                tierText = 'Silent';
+            } else if (mm < 2.5) {
+                tierText = 'Light Rain';
+            } else if (mm < 7.6) {
+                tierText = 'Moderate Rain';
+            } else if (mm < 50.0) {
+                tierText = 'Heavy Rain';
+            } else {
+                tierText = 'Violent Rain';
+            }
+
+            // Update standard controls badge
+            tierBadge.textContent = tierText;
+
+            // Update sidebar stats
+            metaIntensity.textContent = `${mm.toFixed(2)} mm/h`;
+            metaClassification.textContent = tierText;
+        }
+
+        // QWERTY keyboard map to columns (0-11)
+        const keyMap = {
+            'q': 0, 'a': 0, 'z': 0, '1': 0,
+            'w': 1, 's': 1, 'x': 1, '2': 1,
+            'e': 2, 'd': 2, 'c': 2, '3': 2,
+            'r': 3, 'f': 3, 'v': 3, '4': 3,
+            't': 4, 'g': 4, 'b': 4, '5': 4,
+            'y': 5, 'h': 5, 'n': 5, '6': 5,
+            'u': 6, 'j': 6, 'm': 6, '7': 6,
+            'i': 7, 'k': 7, ',': 7, '8': 7,
+            'o': 8, 'l': 8, '.': 8, '9': 8,
+            'p': 9, ';': 9, '/': 9, '0': 9,
+            '[': 10, "'": 10, '-': 10, '=': 10,
+            ']': 11, '\\': 11, 'enter': 11, 'backspace': 11
+        };
+
+        let keyPresses = [];
+
+        function updateIntensityFromTyping() {
+            const now = performance.now();
+            // Retain keypresses from the last 2.5 seconds
+            keyPresses = keyPresses.filter(t => now - t < 2500);
+
+            // Calculate Keys Per Second (KPS)
+            let kps = keyPresses.length / 2.5;
+
+            // Map KPS to mm/hr
+            let targetMM = Math.min(60.0, kps * 12.0);
+
+            // Smoothly interpolate current intensity towards target
+            let currentMM = parseFloat(intensitySlider.value);
+            
+            let nextMM;
+            if (targetMM === 0 && currentMM < 0.2) {
+                nextMM = 0;
+            } else {
+                nextMM = currentMM + (targetMM - currentMM) * 0.08;
+            }
+
+            if (Math.abs(nextMM - currentMM) > 0.001) {
+                intensitySlider.value = nextMM.toFixed(2);
+                updateMeteorologicalTier(nextMM);
+            }
+
+            // Auto-stop simulation when typing ceases and drops are all cleared
+            if (isStorming && keyPresses.length === 0 && nextMM === 0 && raindrops.length === 0) {
+                stopStorm();
+            }
+        }
+
+        // --- SIMULATION PHYSICS ENGINE ---
+        
+        class Raindrop {
+            constructor(col, row, speedMultiplier) {
+                this.col = col;
+                this.row = row;
+                this.active = true;
+
+                // Horizontal center of target column + organic jitter
+                const colLeft = this.col * cellWidth;
+                const jitterRange = cellWidth * 0.15;
+                this.x = colLeft + cellWidth / 2 + (Math.random() - 0.5) * jitterRange;
+
+                // Vertical target center
+                this.targetY = this.row * cellHeight + cellHeight / 2;
+
+                // Spawn above canvas top
+                this.y = -40;
+
+                // Base speed adjusted by intensity multiplier
+                const speedSpread = 0.8 + Math.random() * 0.4;
+                this.speed = (180 + speedMultiplier * 100) * speedSpread;
+                
+                this.prevY = this.y;
+            }
+
+            update(dt) {
+                if (!this.active) return;
+
+                this.prevY = this.y;
+                this.y += this.speed * dt;
+
+                if (this.y >= this.targetY) {
+                    this.y = this.targetY;
+                    this.land();
+                }
+            }
+
+            land() {
+                this.active = false;
+                
+                // Trigger visual flash values on target grid cell
+                cellGrid[this.col][this.row].flash = 1.0;
+                cellGrid[this.col][this.row].glowAlpha = 0.8;
+
+                // Spawn a visual ripple
+                ripples.push({
+                    x: this.x,
+                    y: this.targetY,
+                    radius: 0,
+                    maxRadius: cellWidth * 1.35,
+                    alpha: 0.9
+                });
+
+                // Play synth voice note
+                playNote(this.col, this.row);
+            }
+
+            draw(ctx) {
+                const streakLength = Math.max(12, this.speed * 0.04);
+                
+                ctx.beginPath();
+                // Dark ink color for raindrops
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x, this.y - streakLength);
+                ctx.stroke();
+            }
+        }
+
+        function spawnRaindrop() {
+            const col = Math.floor(Math.random() * COLS);
+            const row = Math.floor(Math.random() * ROWS);
+
+            const mm = parseFloat(intensitySlider.value);
+            const speedMultiplier = Math.sqrt(mm);
+
+            raindrops.push(new Raindrop(col, row, speedMultiplier));
+        }
+
+        // Main Animation Update Loop
+        function loop(timestamp) {
+            if (!isStorming) return;
+
+            if (!lastTime) lastTime = timestamp;
+            let dt = (timestamp - lastTime) / 1000;
+            if (dt > 0.1) dt = 0.1;
+            lastTime = timestamp;
+
+            updateIntensityFromTyping();
+
+            // 1. Spawning
+            const mm = parseFloat(intensitySlider.value);
+            if (mm > 0.1) {
+                const dropsPerSecond = 0.5 + 1.8 * Math.sqrt(mm);
+                const baseInterval = 1000 / dropsPerSecond;
+
+                if (timestamp >= nextSpawnTime) {
+                    spawnRaindrop();
+                    const jitter = (Math.random() - 0.5) * 0.25 * baseInterval;
+                    nextSpawnTime = timestamp + baseInterval + jitter;
+                }
+            } else {
+                nextSpawnTime = timestamp + 1000;
+            }
+
+            // 2. Draw Frame Background (with beige transparent fill to create motion blur trails)
+            ctx.fillStyle = 'rgba(234, 231, 225, 0.18)'; 
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            // 3. Draw Grid Lines (dark grid lines on paper background)
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.06)';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * cellWidth, 0);
+                ctx.lineTo(c * cellWidth, canvasHeight);
+                ctx.stroke();
+            }
+            for (let r = 0; r <= ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * cellHeight);
+                ctx.lineTo(canvasWidth, r * cellHeight);
+                ctx.stroke();
+            }
+
+            // 4. Update and Draw active grid cell flashes (dark ink flashes)
+            for (let c = 0; c < COLS; c++) {
+                for (let r = 0; r < ROWS; r++) {
+                    const cell = cellGrid[c][r];
+                    if (cell.flash > 0) {
+                        cell.flash -= dt / 0.5;
+                        if (cell.flash < 0) cell.flash = 0;
+                    }
+
+                    if (cell.glowAlpha > 0) {
+                        cell.glowAlpha -= dt / 0.8;
+                        if (cell.glowAlpha < 0) cell.glowAlpha = 0;
+                    }
+
+                    if (cell.flash > 0) {
+                        // Cell background flash: semi-transparent black
+                        ctx.fillStyle = `rgba(0, 0, 0, ${cell.flash * 0.08})`;
+                        ctx.fillRect(c * cellWidth + 1, r * cellHeight + 1, cellWidth - 2, cellHeight - 2);
+                        
+                        // Center inner highlight dot: black dot
+                        ctx.fillStyle = `rgba(0, 0, 0, ${cell.flash * 0.7})`;
+                        ctx.beginPath();
+                        ctx.arc(c * cellWidth + cellWidth / 2, r * cellHeight + cellHeight / 2, Math.max(1.2, cellWidth * 0.07 * cell.flash), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // 5. Update and Draw Ripples
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const rip = ripples[i];
+                rip.radius += dt * 100;
+                rip.alpha -= dt / 0.6;
+
+                if (rip.alpha <= 0) {
+                    ripples.splice(i, 1);
+                } else {
+                    ctx.beginPath();
+                    // Dark ink ripple circles
+                    ctx.strokeStyle = `rgba(0, 0, 0, ${rip.alpha * 0.15})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+
+            // 6. Update and Draw Raindrops
+            for (let i = raindrops.length - 1; i >= 0; i--) {
+                const drop = raindrops[i];
+                drop.update(dt);
+                if (!drop.active) {
+                    raindrops.splice(i, 1);
+                } else {
+                    drop.draw(ctx);
+                }
+            }
+
+            // Update real-time stats in the sidebar
+            metaActiveDrops.textContent = raindrops.length;
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- ACTION CONTROLLERS & EVENT HANDLERS ---
+
+        function startStorm() {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isStorming = true;
+            lastTime = 0;
+            nextSpawnTime = performance.now();
+
+            stormToggleBtn.classList.add('active');
+            stormToggleText.textContent = "Silence the Storm";
+            playIcon.innerHTML = `
+                <rect x="4" y="4" width="4" height="16" fill="currentColor"/>
+                <rect x="14" y="4" width="4" height="16" fill="currentColor"/>
+            `;
+
+            metaStatus.textContent = "Active";
+
+            requestAnimationFrame(loop);
+        }
+
+        function stopStorm() {
+            isStorming = false;
+            
+            // Clear animations
+            raindrops = [];
+            ripples = [];
+            for (let c = 0; c < COLS; c++) {
+                for (let r = 0; r < ROWS; r++) {
+                    cellGrid[c][r].flash = 0;
+                    cellGrid[c][r].glowAlpha = 0;
+                }
+            }
+
+            stormToggleBtn.classList.remove('active');
+            stormToggleText.textContent = "Begin the Storm";
+            playIcon.innerHTML = '<path d="M8 5v14l11-7z" fill="currentColor"/>';
+
+            metaStatus.textContent = "Inactive";
+
+            // Clear inputs
+            intensitySlider.value = 0;
+            updateMeteorologicalTier(0);
+            keyPresses = [];
+
+            // Reset canvas to solid clean beige grid
+            drawEmptyGrid();
+        }
+
+        stormToggleBtn.addEventListener('click', () => {
+            if (isStorming) {
+                stopStorm();
+            } else {
+                startStorm();
+            }
+        });
+
+        // Intensity slider live adjustment
+        intensitySlider.addEventListener('input', (e) => {
+            const mm = parseFloat(e.target.value);
+            updateMeteorologicalTier(mm);
+            
+            if (mm > 0 && !isStorming) {
+                startStorm();
+            }
+        });
+
+        // Master Volume slider adjustment
+        volumeSlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (masterGain) {
+                masterGain.gain.setValueAtTime(val, audioCtx.currentTime);
+            }
+            
+            // Update sidebar readout
+            metaVolume.textContent = `${Math.round(val * 100)}%`;
+
+            if (val === 0) {
+                isMuted = true;
+                volIconSvg.innerHTML = `
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                `;
+            } else {
+                isMuted = false;
+                volIconSvg.innerHTML = `
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                `;
+            }
+        });
+
+        // Mute / Unmute Button
+        muteBtn.addEventListener('click', () => {
+            if (!masterGain) return;
+
+            const now = audioCtx.currentTime;
+            if (isMuted) {
+                isMuted = false;
+                volumeSlider.value = preMuteVolume;
+                masterGain.gain.setValueAtTime(preMuteVolume, now);
+                metaVolume.textContent = `${Math.round(preMuteVolume * 100)}%`;
+                volIconSvg.innerHTML = `
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                `;
+            } else {
+                isMuted = true;
+                preMuteVolume = parseFloat(volumeSlider.value);
+                volumeSlider.value = 0;
+                masterGain.gain.setValueAtTime(0, now);
+                metaVolume.textContent = `0%`;
+                volIconSvg.innerHTML = `
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                `;
+            }
+        });
+        
+        // Key bindings for keyboard typing rainfall
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'CapsLock') {
+                return;
+            }
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                stormToggleBtn.click();
+                return;
+            }
+
+            if (!isStorming) {
+                startStorm();
+            }
+
+            const now = performance.now();
+            keyPresses.push(now);
+
+            let col = keyMap[e.key.toLowerCase()];
+            if (col === undefined) {
+                col = e.key.charCodeAt(0) % COLS;
+            }
+            const row = Math.floor(Math.random() * ROWS);
+
+            const mm = parseFloat(intensitySlider.value);
+            const speedMultiplier = Math.sqrt(mm);
+            raindrops.push(new Raindrop(col, row, speedMultiplier));
+        });
+
+        // Initialize state on load
+        resizeCanvas();
+        updateMeteorologicalTier(0);
+        metaVolume.textContent = `${Math.round(parseFloat(volumeSlider.value) * 100)}%`;
+    </script>
+</body>
+</html>
